@@ -1,6 +1,16 @@
 <!-- markdownlint-disable MD024 -->
 # Changelog
 
+## [2.12.0]
+
+### Fixed
+
+- **Requesty model tier suffixes** — preserve model tier suffixes such as `:flex` and `:floor` in configured model names, including when applying the OpenAI Responses model prefix. Added regression coverage in `tests/test_pareto_settings.py`.
+
+### Full Changelog
+
+[https://github.com/PCODE-pl/MCPTap/compare/v2.11.2...v2.12.0](https://github.com/PCODE-pl/MCPTap/compare/v2.11.2...v2.12.0)
+
 ## [2.11.2]
 
 ### Added
