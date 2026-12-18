@@ -969,9 +969,6 @@ def _build_settings() -> Settings:
             if plan_mode_model.startswith("openai") and "-responses" not in plan_mode_model:
                 vendor, mdl = plan_mode_model.split("/", 1)
                 plan_mode_model = f"{vendor}-responses/{mdl}"
-        model = model.split(":")[0]
-        plan_mode_model = plan_mode_model.split(":")[0]
-
     openrouter_provider = (os.environ.get("MCPTAP_OPENROUTER_PROVIDER") or "").strip()
     openrouter_disable_provider_fallbacks = os.environ.get(
         "MCPTAP_OPENROUTER_DISABLE_PROVIDER_FALLBACKS", "1"

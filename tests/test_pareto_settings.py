@@ -257,5 +257,18 @@ def test_requesty_responses_suffix_can_be_enabled(monkeypatch):
     settings = _build_settings()
 
     assert settings.requesty_add_responses_suffix is True
-    assert settings.model == "openai-responses/gpt-5.6"
-    assert settings.plan_mode_model == "openai-responses/gpt-5.6"
+    assert settings.model == "openai-responses/gpt-5.6:floor"
+    assert settings.plan_mode_model == "openai-responses/gpt-5.6:floor"
+
+
+def test_requesty_preserves_model_tier_suffixes(monkeypatch):
+    monkeypatch.setenv("MCPTAP_UPSTREAM_PROVIDER", "requesty")
+    monkeypatch.setenv("MCPTAP_API_KEY", "requesty-test")
+    monkeypatch.setenv("MCPTAP_MODEL", "openai/gpt-6-luna:flex")
+    monkeypatch.setenv("MCPTAP_PLAN_MODE_MODEL", "openai/gpt-6-luna:flex")
+    monkeypatch.delenv("MCPTAP_REQUESTY_ADD_RESPONSES_SUFFIX", raising=False)
+
+    settings = _build_settings()
+
+    assert settings.model == "openai/gpt-6-luna:flex"
+    assert settings.plan_mode_model == "openai/gpt-6-luna:flex"
