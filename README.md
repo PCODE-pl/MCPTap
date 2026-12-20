@@ -2,7 +2,7 @@
 
 MCPTap can:
 
-* Route traffic to OpenRouter or Requesty
+* Route traffic to OpenRouter or Requesty or any of over 200 providers
 * Force all requests to use a configured model
 * Use a different model for plan mode
 * Pin or restrict OpenRouter provider routing
