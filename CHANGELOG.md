@@ -1,6 +1,20 @@
 <!-- markdownlint-disable MD024 -->
 # Changelog
 
+## [2.12.1]
+
+### Changed
+
+- **Provider routing documentation** — clarified that MCPTap can route traffic to more than 200 providers.
+
+### Fixed
+
+- **Decoded upstream response headers** — remove `Content-Encoding` when forwarding response bodies automatically decompressed by `aiohttp`, including Chat Completions streaming and passthrough. Added two regression tests in `tests/test_chat_completions.py`.
+
+### Full Changelog
+
+[https://github.com/PCODE-pl/MCPTap/compare/v2.12.0...v2.12.1](https://github.com/PCODE-pl/MCPTap/compare/v2.12.0...v2.12.1)
+
 ## [2.12.0]
 
 ### Fixed
