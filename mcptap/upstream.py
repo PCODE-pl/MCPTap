@@ -90,6 +90,15 @@ def _replace_header(headers: Dict[str, str], name: str, value: str) -> None:
     headers[name] = value
 
 
+def _decoded_response_headers(headers) -> Dict[str, str]:
+    """Return forwarding headers for a response body decoded by aiohttp."""
+    response_headers = filtered_headers(headers)
+    for name in list(response_headers):
+        if name.lower() == "content-encoding":
+            del response_headers[name]
+    return response_headers
+
+
 def _apply_provider_headers(headers: Dict[str, str], body: Optional[Dict[str, Any]] = None) -> Dict[str, str]:
     """Apply headers required by the selected upstream provider."""
     outgoing_headers = dict(headers)
@@ -249,7 +258,7 @@ async def post_upstream_buffered(
         allow_redirects=False,
     ) as resp:
         raw = await resp.read()
-        response_headers = filtered_headers(resp.headers)
+        response_headers = _decoded_response_headers(resp.headers)
         log_communication("upstream_response", "POST", url, response_headers, raw, status=resp.status)
 
     # Parse the body for all status codes, not just < 400, so that error
@@ -375,7 +384,7 @@ async def passthrough(
     response = web.StreamResponse(
         status=upstream_response.status,
         reason=upstream_response.reason,
-        headers=filtered_headers(upstream_response.headers),
+        headers=_decoded_response_headers(upstream_response.headers),
     )
     await response.prepare(request)
     response_body = bytearray()
@@ -391,7 +400,7 @@ async def passthrough(
             "upstream_response",
             request.method,
             target_url,
-            filtered_headers(upstream_response.headers),
+            _decoded_response_headers(upstream_response.headers),
             bytes(response_body),
             status=upstream_response.status,
         )
@@ -481,7 +490,7 @@ async def forward_rewritten(
                 "upstream_response",
                 request.method,
                 target_url,
-                filtered_headers(upstream_response.headers),
+                _decoded_response_headers(upstream_response.headers),
                 bytes(response_body),
                 status=upstream_response.status,
             )
@@ -494,7 +503,7 @@ async def forward_rewritten(
         response = web.StreamResponse(
             status=upstream_response.status,
             reason=upstream_response.reason,
-            headers=filtered_headers(upstream_response.headers),
+            headers=_decoded_response_headers(upstream_response.headers),
         )
         await response.prepare(request)
         try:
@@ -507,7 +516,7 @@ async def forward_rewritten(
     response = web.StreamResponse(
         status=upstream_response.status,
         reason=upstream_response.reason,
-        headers=filtered_headers(upstream_response.headers),
+        headers=_decoded_response_headers(upstream_response.headers),
     )
     await response.prepare(request)
     response_body = bytearray()
@@ -522,7 +531,7 @@ async def forward_rewritten(
             "upstream_response",
             request.method,
             target_url,
-            filtered_headers(upstream_response.headers),
+            _decoded_response_headers(upstream_response.headers),
             bytes(response_body),
             status=upstream_response.status,
         )

@@ -1,9 +1,10 @@
 """Tests for Responses API to Chat Completions compatibility."""
 
+import gzip
 import json
 
 import pytest
-from aiohttp import web
+from aiohttp import ClientSession, web
 from aiohttp.test_utils import TestClient, TestServer
 
 from mcptap.chat_completions import (
@@ -15,7 +16,7 @@ from mcptap.chat_completions import (
     responses_request_to_chat,
 )
 from mcptap.responses import response_json_from_sse
-from mcptap.upstream import forward_rewritten, post_upstream_buffered
+from mcptap.upstream import forward_rewritten, passthrough, post_upstream_buffered
 
 
 def test_responses_request_maps_messages_tools_and_reasoning():
@@ -462,6 +463,77 @@ async def test_forward_rewritten_converts_chat_sse_answer_without_chat_adapter(m
     assert resp.status == 200
     assert b"response.completed" in raw
     assert b"chat.completion.chunk" not in raw
+
+
+@pytest.mark.asyncio
+async def test_forward_rewritten_removes_compression_headers_after_decompression():
+    response_body = b'data: {"choices":[]}\n\n'
+
+    async def handler(_request):
+        return web.Response(
+            body=gzip.compress(response_body),
+            headers={"Content-Type": "text/event-stream", "Content-Encoding": "gzip"},
+        )
+
+    server = TestServer(web.Application())
+    server.app.router.add_post("/v1/chat/completions", handler)
+    client = TestClient(server)
+    await client.start_server()
+    try:
+        from aiohttp.test_utils import make_mocked_request
+
+        request = make_mocked_request("POST", "/v1/chat/completions")
+        response, raw = await forward_rewritten(
+            request,
+            client.session,
+            str(server.make_url("/v1/chat/completions")),
+            {},
+            {"model": "m", "stream": True},
+        )
+    finally:
+        await client.close()
+
+    assert raw == response_body
+    assert "Content-Encoding" not in response.headers
+    assert "Content-Length" not in response.headers
+
+
+@pytest.mark.asyncio
+async def test_passthrough_removes_compression_headers_after_decompression():
+    response_body = b"decoded response"
+
+    async def upstream_handler(_request):
+        return web.Response(
+            body=gzip.compress(response_body),
+            headers={"Content-Encoding": "gzip"},
+        )
+
+    upstream_server = TestServer(web.Application())
+    upstream_server.app.router.add_get("/compressed", upstream_handler)
+    await upstream_server.start_server()
+    upstream_session = ClientSession(auto_decompress=True)
+    proxy_app = web.Application()
+
+    async def proxy_handler(request):
+        return await passthrough(
+            request,
+            upstream_session,
+            str(upstream_server.make_url("/compressed")),
+            {},
+            b"",
+        )
+
+    proxy_app.router.add_get("/proxy", proxy_handler)
+    proxy_client = TestClient(TestServer(proxy_app))
+    await proxy_client.start_server()
+    try:
+        response = await proxy_client.get("/proxy")
+        assert await response.read() == response_body
+        assert "Content-Encoding" not in response.headers
+    finally:
+        await proxy_client.close()
+        await upstream_session.close()
+        await upstream_server.close()
 
 
 def test_store_keeps_latest_response_history():
